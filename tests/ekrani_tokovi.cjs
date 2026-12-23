@@ -18,7 +18,29 @@ module.exports = {
         await page.locator('[data-cifra="2"]').click();
         await p.slika('02-prijava-radnik-pin');
         await page.goto(p.base + '/login.php?admin=1');
+        tvrdi(await page.locator('input[name="zapamti"]').isChecked(), 'administrator: „Ostani prijavljen na ovom telefonu“ je uključeno');
         await p.slika('03-prijava-admin');
+    },
+
+    async ostani(page, p) {
+        // Administrator ostaje prijavljen: posle „gašenja telefona“ (nema kolačića sesije) aplikacija ga pusti bez šifre
+        await p.prijavaAdmin('vlasnik', 'Tajna-lozinka-1');
+        const kolacici = async () => (await page.context().cookies()).map((k) => k.name);
+        tvrdi((await kolacici()).includes('FKTRAJNO'), 'posle prijave uređaj ima trajni kolačić');
+        await page.context().clearCookies({ name: 'FKSESIJA' });
+        await page.goto(p.base + '/');
+        await page.waitForURL('**/admin/stanje.php');
+        tvrdi((await page.locator('.zaglavlje h1').innerText()) === 'Stanje', 'bez sesije: otvara se početna administratora, bez šifre');
+        await page.goto(p.base + '/admin/sifra.php#uredjaji');
+        const uredjaji = page.locator('#uredjaji');
+        tvrdi((await uredjaji.locator('li').count()) === 1 && (await uredjaji.innerText()).includes('ovaj uređaj'), 'spisak uređaja: ovaj uređaj');
+        await uredjaji.scrollIntoViewIfNeeded();
+        await p.slika('03b-uredjaji-ostani-prijavljen');
+        // Odjava briše pamćenje
+        await Promise.all([page.waitForURL('**/login.php'), page.locator('.zaglavlje button[aria-label="Odjava"]').click()]);
+        tvrdi(!(await kolacici()).includes('FKTRAJNO'), 'odjava briše trajni kolačić');
+        await page.goto(p.base + '/admin/stanje.php');
+        tvrdi(page.url().endsWith('/login.php'), 'posle odjave traži šifru');
     },
 
     async radnik(page, p) {
@@ -1291,15 +1313,29 @@ module.exports = {
         const deo = await page.evaluate(() => fetch(document.querySelector('[data-danas]').getAttribute('data-osvezi'))
             .then((r) => r.text().then((html) => ({ zaglavlje: r.headers.get('X-Farmerkop-Deo'), html }))));
         tvrdi(deo.zaglavlje === 'danas' && deo.html.includes('data-danas'), 'deo za osvežavanje vraća karticu');
-        await page.context().grantPermissions(['notifications'], { origin: p.base });
-        await kartica.getByRole('link', { name: /Obaveštenje u 20h/ }).click();
+        // dok obaveštenja nisu dozvoljena, na početnoj nema kartice za uključivanje; kad mogu da se uključe – pojavi se
+        const ponuda = page.locator('[data-push-kartica]');
+        tvrdi((await ponuda.count()) === 1 && !(await ponuda.isVisible()), 'kartica „Uključi obaveštenja“ je sakrivena dok ne može da se uključi');
+        // (pregledač bez prozora uvek kaže da su obaveštenja blokirana – ovde se ponaša kao telefon koji još nije pitan)
+        await page.addInitScript(() => Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'default' }));
+        await page.reload();
+        await ponuda.waitFor({ state: 'visible', timeout: 20000 });
+        tvrdi(await ponuda.getByRole('button', { name: /Uključi obaveštenja na ovom telefonu/ }).isVisible(), 'početna: dugme „Uključi obaveštenja na ovom telefonu“');
+        await ponuda.scrollIntoViewIfNeeded();
+        await p.slika('04b2-pocetna-ukljuci-obavestenja');
+        await page.locator('[data-danas]').getByRole('link', { name: /Uključi obaveštenje u 20h/ }).click();
         await page.waitForURL('**/admin/obavestenja.php');
         const status = page.locator('[data-push-status]');
         await page.waitForFunction(() => !document.querySelector('[data-push-status]').textContent.includes('Proveravam'), null, { timeout: 20000 });
         const t = await status.innerText();
         tvrdi(t.length > 10, 'stanje ovog telefona: ' + t);
-        tvrdi((await page.locator('.cron-komanda').first().innerText()).includes('/cron.php?kljuc='), 'komanda za cPanel');
+        const radi = page.locator('#radi');
+        tvrdi((await radi.locator('li.ne').innerText()).includes('Nijedan telefon nije prijavljen'), '„Da li radi?“: crveno – nijedan telefon nije prijavljen');
+        tvrdi((await radi.innerText()).includes('Stiže čim bilo ko otvori aplikaciju posle 20h'), '„Da li radi?“: kad stiže bez zakazanog slanja');
+        tvrdi(await page.locator('input[name="prazno"]').isChecked(), 'šalje se i kad nije bilo ničega (uključeno)');
         await p.slika('04c-obavestenja');
+        await page.locator('#rucno > summary').click();
+        tvrdi((await page.locator('.cron-komanda').first().innerText()).includes('/cron.php?kljuc='), 'ručno podešavanje: komanda za cPanel');
     },
 
     async prikaz(page, p) {

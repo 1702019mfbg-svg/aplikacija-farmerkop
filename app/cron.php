@@ -1,10 +1,11 @@
 <?php
 /**
- * Zakazani posao (cPanel → Cron Jobs, jednom na sat): dnevni zbir na telefon administratora u zadati sat
+ * Zakazani posao (Cron Jobs na hostingu, jednom na sat): dnevni zbir na telefon administratora u zadati sat
  * (Obaveštenja na telefon). Pokreće se komandom "php …/cron.php" ili adresom ".../cron.php?kljuc=…" –
- * tačna komanda i ključ pišu na stranici admin/obavestenja.php.
+ * aplikacija ga zakazuje sama (dugme na stranici admin/obavestenja.php), a tamo piše i komanda za ručno podešavanje.
  */
 declare(strict_types=1);
+define('CRON_RUN', true);
 require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/danas.php';
 require __DIR__ . '/inc/push.php';

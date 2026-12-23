@@ -99,6 +99,9 @@ function ui_start(string $naslov, array $o = []): void
 <link rel="stylesheet" href="<?= e(asset('assets/css/app.css')) ?>">
 <script src="<?= e(asset('assets/js/tema.js')) ?>"></script>
 <script src="<?= e(asset('assets/js/app.js')) ?>" defer data-sw="<?= e(url('sw.js')) ?>" data-scope="<?= e(url('')) ?>"></script>
+<?php if ($korisnik && $korisnik['uloga'] === 'admin'): ?>
+<script src="<?= e(asset('assets/js/push_sinhro.js')) ?>" defer data-adresa="<?= e(url('admin/obavestenja.php')) ?>"></script>
+<?php endif; ?>
 <?php foreach (($o['js'] ?? []) as $skripta): ?>
 <script src="<?= e(asset($skripta)) ?>" defer></script>
 <?php endforeach; ?>

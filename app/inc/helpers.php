@@ -46,6 +46,29 @@ function url(string $putanja = ''): string
     return app_base() . '/' . ltrim($putanja, '/');
 }
 
+/** Kratak opis uređaja iz pregledača: "Android · Chrome", "iPhone · Safari". */
+function opis_uredjaja(?string $ua = null): string
+{
+    $ua ??= (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
+    $sistem = match (true) {
+        str_contains($ua, 'iPhone') => 'iPhone',
+        str_contains($ua, 'iPad') => 'iPad',
+        str_contains($ua, 'Android') => 'Android',
+        str_contains($ua, 'Windows') => 'Windows',
+        str_contains($ua, 'Mac OS') => 'Mac',
+        default => 'Uređaj',
+    };
+    $pregledac = match (true) {
+        str_contains($ua, 'SamsungBrowser') => 'Samsung Internet',
+        str_contains($ua, 'Firefox') || str_contains($ua, 'FxiOS') => 'Firefox',
+        str_contains($ua, 'Edg') => 'Edge',
+        str_contains($ua, 'Chrome') || str_contains($ua, 'CriOS') => 'Chrome',
+        str_contains($ua, 'Safari') => 'Safari',
+        default => 'pregledač',
+    };
+    return $sistem . ' · ' . $pregledac;
+}
+
 /** Adresa statičnog fajla sa verzijom (da pregledač uzme novu kopiju kad se fajl promeni). */
 function asset(string $putanja): string
 {

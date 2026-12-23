@@ -17,7 +17,7 @@ Web aplikacija (PWA) za firmu Farmerkop d.o.o. (zemlja za cveće, malč, dekorat
 
 ```
 app/                  ← ceo sadržaj ovog foldera ide u koren poddomena
-  index.php login.php logout.php install.php config.php cron.php (dnevni zbir na telefon – cPanel Cron Job, jednom na sat)
+  index.php login.php logout.php install.php config.php cron.php (dnevni zbir na telefon – zakazani posao, jednom na sat; aplikacija ga zakazuje sama)
   radnik/             proizvodnja, kućna prodaja, utovar (potvrda spiska), mesalice
   admin/              stanje, prodaja, istorija, unos (ispravka), izvoz (CSV), dnevnik,
                       radnici, podesavanja, artikli, artikal, pakovanja, popis, uvoz, sifra, utovar, spisak,
@@ -89,6 +89,18 @@ dist/                 gotovi ZIP paketi
   poruka šifrovana po RFC 8291 (ECDH + HKDF + AES-128-GCM, `push_sifruj()`), JWT ES256 (`push_vapid_zaglavlje()`), slanje curl-om;
   pretplate u `push_pretplate` (samo poznati servisi: FCM, Apple, Mozilla, Microsoft). `cron.php` (CLI ili `?kljuc=`) šalje
   jednom dnevno posle `obavestenje_sat`; 404/410 briše pretplatu. Service worker prikazuje poruku i otvara stranicu na dodir.
+  Slanje ne zavisi od crona: `inc/zakazano.php` (`zbir_posle_stranice()`, shutdown funkcija u `bootstrap.php`) posle svake
+  stranice jednim upitom proveri da li zbir čeka i pošalje ga pošto je odgovor već otišao korisniku (neuspeh → novi pokušaj
+  najranije za 15 min); pre zadatog sata na redu je jučerašnji zbir („Juče …“). Stanje je u `podesavanja`:
+  `dnevni_zbir_obradjen` / `_poslat` / `_pokusaj` / `_rezultat`, `obavestenje_prazno`. `cron_podesi_sam()` upisuje red u crontab
+  naloga (`CRONTAB_KOMANDA`, `proc_open` bez ljuske; postojeći redovi ostaju, greška čitanja = ništa se ne upisuje).
+  `assets/js/push_sinhro.js` (sve admin stranice, najviše jednom u 12 h) vraća pretplatu koju je server izgubio
+  (`akcija=osvezi`, JSON); telefone koje je vlasnik isključio pamti `push_uklonjeni`. `Urgency: high` (Doze).
+- **Ostani prijavljen** (v13; `inc/auth.php`, `login.php`, `admin/sifra.php`): samo administrator. Kolačić `FKTRAJNO` =
+  `selektor.tajna` (HttpOnly, SameSite=Lax, Secure na https), u `trajne_prijave` je sha256 tajne; `auth_user()` bez sesije
+  prijavljuje preko njega, a istekla sesija se na takvom uređaju samo nastavlja (CSRF žeton ostaje važeći). Pogrešna tajna
+  briše zapis; odjava, „Odjavi uređaj“ i promena šifre (ostali uređaji) takođe. Rok `TRAJNA_PRIJAVA_DANA` od poslednjeg
+  otvaranja, najviše 10 uređaja.
 - **Uvoz stanja** (`inc/uvoz.php`, `admin/uvoz.php`): čita CSV/tabelu, uparuje redove sa SKU-ovima po normalizovanim rečima
   (latinica/ćirilica, pakovanje, granulacija, boja), pamti ručna uparivanja u `uvoz_mapiranje`, a upisuje preko `popis_postavi()`.
 
@@ -96,6 +108,7 @@ dist/                 gotovi ZIP paketi
 
 Prepared statements svuda · `password_hash` za šifre i PIN-ove · CSRF žeton na svakoj formi ·
 zaključavanje naloga posle 5 pogrešnih pokušaja (sve duže) + ograničenje po IP · sesije u bazi sa istekom po neaktivnosti ·
+trajna prijava administratora samo uz heširan ključ po uređaju (opoziva se po uređaju ili promenom šifre) ·
 CSP, X-Frame-Options i ostala zaglavlja · escape svakog ispisa · zaštita CSV-a od Excel formula · instalacioni ključ i samobrisanje `install.php`.
 
 ## Testovi
@@ -125,9 +138,11 @@ python3 tests/test_18_kupci_brisanje.py    # kupci po godini (prodaja + utovar �
 python3 tests/test_19_humovit_stara_ambalaza.py  # v10: Humovit S (stara ambalaža) 25/50 l, unos, stanje, „humovit s 50“
 python3 tests/test_20_mesalice.py          # v11: mešalice po boji (radnik), brisanje u roku, pregled, CSV, pristup
 python3 tests/test_21_proizvodnja_po_radniku.py  # palete po radniku i artiklu (danas, juče, od–do), obrisano/prodaja ne, CSV
-python3 tests/test_22_danas_obavestenja.py # v12: kartica Danas; Web Push sa lažnim servisom – poruka se dešifruje u Pythonu, VAPID potpis, cron
+python3 tests/test_22_danas_obavestenja.py # v12: kartica Danas; Web Push sa lažnim servisom – poruka se dešifruje u Pythonu, VAPID potpis, cron;
+                                           # slanje bez crona (posle otvorene stranice), „Juče …“, prazan dan, samostalno zakazivanje (lažni crontab), osvežavanje pretplate
 python3 tests/test_23_brisanje_utovara.py  # Utovar 1, 2, 3 bez rupa, najnoviji gore, brisanje svakog statusa, vrati robu / roba je otišla, obriši sve otkazane
 python3 tests/test_24_mesta_skupljanje.py  # završeno mesto skupljeno, broj/kupac/adresa i posle slanja na utovar, zauzet broj = zamena
+python3 tests/test_25_ostani_prijavljen.py # v13: „Ostani prijavljen“ (administrator) – kolačić i heš, istek sesije, gašenje telefona, odjava, uređaji, promena šifre
 sh tools/napravi_zip.sh && python3 tests/test_06_apache.py   # ZIP pod pravim Apache serverom (.htaccess)
 python3 tests/ekrani.py IZLAZ              # tokovi u pravom pregledaču + snimci (svetli/tamni režim), PWA provera
 ```

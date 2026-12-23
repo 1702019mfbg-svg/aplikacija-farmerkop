@@ -32,7 +32,8 @@ define('INSTALL_KLJUC', 'PROMENI_OVO');
 // Odkomentarišite red (obrišite // na početku) samo ako želite da promenite.
 
 // define('SESIJA_RADNIK_MIN', 60);     // radnik se odjavljuje posle toliko minuta neaktivnosti
-// define('SESIJA_ADMIN_MIN', 30);      // administrator – isto
+// define('SESIJA_ADMIN_MIN', 30);      // administrator – isto (ne važi na uređaju sa „Ostani prijavljen“)
+// define('TRAJNA_PRIJAVA_DANA', 180);  // „Ostani prijavljen“: koliko dana od poslednjeg otvaranja uređaj pamti administratora
 // define('MAX_POKUSAJA', 5);           // broj pogrešnih pokušaja pre zaključavanja
 // define('ZAKLJUCAVANJE_MIN', 10);     // koliko minuta traje prvo zaključavanje (svako sledeće je duplo duže)
 // define('BRISANJE_RADNIK_MIN', 10);   // koliko minuta radnik može da obriše svoj poslednji unos

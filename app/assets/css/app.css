@@ -437,6 +437,10 @@ details > summary { cursor: pointer; }
 .matrica-red { margin-bottom: 8px; }
 .matrica-red .polje { min-height: 50px; text-align: right; padding: 6px; font-size: 1rem; }
 input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--zelena); }
+/* kvačica sa objašnjenjem u jednom redu (npr. „Ostani prijavljen“) */
+.izbor-red { display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 14px; cursor: pointer; }
+.izbor-red input { flex: none; margin-top: 2px; }
+.izbor-red .pomoc { font-weight: 400; }
 .ime input[type="checkbox"] { width: 100%; height: 100%; }
 
 /* ── Popis ── */
@@ -832,5 +836,13 @@ summary.zbirna-glava::-webkit-details-marker { display: none; }
 .danas-tabela th:first-child, .danas-tabela td:first-child { width: 52%; }
 .danas-tabela tfoot small { font-weight: 600; color: var(--tekst-bled); }
 .push-status { font-weight: 600; }
+.push-status:empty { display: none; }
+/* „Da li radi?“ – stavke provere (zeleno = u redu, crveno = zbog toga ne stiže) */
+.provera-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.provera-lista li { padding: 10px 12px; border-radius: 10px; background: var(--povrsina-2); border: 1px solid var(--granica); }
+.provera-lista li.ok { border-color: var(--zelena); }
+.provera-lista li.ne { border-color: var(--crvena); background: var(--crvena-svetla); }
+.kartica-obavestenje { border-color: var(--kraft-tamno); }
+.kartica-obavestenje .push-status { margin-top: 0; }
 .cron-komanda { display: block; margin: 6px 0 8px; padding: 10px 12px; border-radius: 10px; background: var(--povrsina-2); border: 1px solid var(--granica);
     font-size: .85rem; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }

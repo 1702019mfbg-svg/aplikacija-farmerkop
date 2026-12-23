@@ -8,6 +8,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../inc/bootstrap.php';
 require __DIR__ . '/../inc/danas.php';
+require __DIR__ . '/../inc/push.php';
 
 zahtevaj_ulogu('admin');
 
@@ -81,7 +82,7 @@ foreach ($redovi as $r) {
     unset($a);
 }
 
-ui_start('Stanje', ['nav' => 'admin', 'aktivno' => 'stanje', 'js' => ['assets/js/danas.js']]);
+ui_start('Stanje', ['nav' => 'admin', 'aktivno' => 'stanje', 'js' => ['assets/js/danas.js', 'assets/js/obavestenja.js']]);
 ?>
 <div class="stat-mreza tri">
     <div class="stat stat-uspeh">
@@ -99,6 +100,10 @@ ui_start('Stanje', ['nav' => 'admin', 'aktivno' => 'stanje', 'js' => ['assets/js
 </div>
 
 <?php if (!$samo_nisko): ?>
+    <?php /* pojavi se samo na telefonu na kom obaveštenja mogu da se uključe, a još nisu (assets/js/obavestenja.js) */ ?>
+    <section class="kartica kartica-obavestenje" data-push-kartica hidden>
+        <?= push_ukljuci_html(true) ?>
+    </section>
     <?= danas_kartica_html(danas_zbir(), (int)podesavanje('obavestenje_sat', '20')) ?>
 <?php endif; ?>
 

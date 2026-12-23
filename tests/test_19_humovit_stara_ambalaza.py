@@ -31,10 +31,10 @@ def verzija():
 try:
     ids = pripremi_sajt(site)
     R.odeljak("Nadogradnja na verziju 10")
-    R.provera(verzija() == "12", "nova instalacija je na verziji 12")
+    R.provera(verzija() == "13", "nova instalacija je na verziji 13")
     sql("UPDATE podesavanja SET vrednost='9' WHERE kljuc='schema_verzija'")
     Client(site.base).get("/login.php")
-    R.provera(verzija() == "12" and site.log().count("nadogradnja baze na verziju 10") == 1, "posle prvog otvaranja: nadogradnja 10 (i dalje), verzija 12")
+    R.provera(verzija() == "13" and site.log().count("nadogradnja baze na verziju 10") == 1, "posle prvog otvaranja: nadogradnja 10 (i dalje), verzija 13")
     hum = sql("SELECT CONCAT(id, '|', kategorija_id, '|', redosled) FROM artikli WHERE naziv='Humovit'").split("|")
     st = sql("SELECT CONCAT(id, '|', kategorija_id, '|', redosled, '|', aktivan) FROM artikli WHERE naziv='%s'" % STARA).split("|")
     R.provera(st[1:] == hum[1:] + ["1"], "Humovit S (stara ambalaža): ista kategorija kao Humovit, uključen", (st, hum))

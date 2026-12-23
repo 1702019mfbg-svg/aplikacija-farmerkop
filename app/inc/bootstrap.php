@@ -27,6 +27,7 @@ foreach ([
     'VREMENSKA_ZONA'      => 'Europe/Belgrade',
     'SESIJA_RADNIK_MIN'   => 60,
     'SESIJA_ADMIN_MIN'    => 30,
+    'TRAJNA_PRIJAVA_DANA' => 180,                                  // "Ostani prijavljen" (administrator): dana od poslednjeg otvaranja
     'MAX_POKUSAJA'        => 5,
     'ZAKLJUCAVANJE_MIN'   => 10,
     'BRISANJE_RADNIK_MIN' => 10,
@@ -37,6 +38,8 @@ foreach ([
     'ANTHROPIC_API_KEY'   => '',                                   // čitanje slike spiska (Spisak sa papira)
     'ANTHROPIC_MODEL'     => 'claude-opus-5-5',
     'ANTHROPIC_API_URL'   => 'https://api.anthropic.com/v1/messages',
+    'ZBIR_IZ_APLIKACIJE'  => true,                                 // dnevni zbir se šalje i posle otvorene stranice (kad cron ne radi)
+    'CRONTAB_KOMANDA'     => 'crontab',                            // komanda kojom aplikacija sama zakazuje slanje
     'DEBUG'               => false,
 ] as $kljuc => $vrednost) {
     if (!defined($kljuc)) {
@@ -105,10 +108,14 @@ require_once __DIR__ . '/katalog.php';
 require_once __DIR__ . '/unosi.php';
 require_once __DIR__ . '/migracije.php';
 require_once __DIR__ . '/layout.php';
+require_once __DIR__ . '/zakazano.php';
 
 posalji_zaglavlja();
 
 // Posle ažuriranja fajlova baza se nadograđuje sama (jednom).
 if (!defined('INSTALL_RUN')) {
     migriraj_ako_treba();
+    if (PHP_SAPI !== 'cli' && ZBIR_IZ_APLIKACIJE && !defined('CRON_RUN')) {
+        register_shutdown_function('zbir_posle_stranice');
+    }
 }

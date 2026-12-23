@@ -97,7 +97,10 @@ class Site:
                 "define('DB_USER','%s');\n"
                 "define('DB_PASS','%s');\n"
                 "define('INSTALL_KLJUC','%s');\n"
-                "define('DEBUG', true);\n%s\n" % (DB_NAME, DB_USER, DB_PASS, INSTALL_KLJUC, config_extra)
+                "define('DEBUG', true);\n%s\n%s\n" % (
+                    DB_NAME, DB_USER, DB_PASS, INSTALL_KLJUC, config_extra,
+                    # testovi nikad ne diraju pravi crontab računara (zakazano slanje se proverava lažnom komandom)
+                    "" if "CRONTAB_KOMANDA" in config_extra else "define('CRONTAB_KOMANDA', '/nema/crontab');")
             )
         self.port = slobodan_port()
         self.base = "http://127.0.0.1:%d" % self.port

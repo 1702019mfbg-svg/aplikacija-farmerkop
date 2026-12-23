@@ -126,6 +126,7 @@ function schema_sql(): array
         DDL_SPISAK_STAVKE,
         DDL_MESALICE,
         DDL_PUSH_PRETPLATE,
+        DDL_TRAJNE_PRIJAVE,
 
         // Sva kretanja zaliha: proizvodnja, prodaja, kućna prodaja (radnik), korekcija stanja (popis),
         // utovar po spisku (skida stanje) i povrat (otkazan utovar, vraća stanje).

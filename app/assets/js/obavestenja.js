@@ -1,5 +1,6 @@
 /* Obaveštenja na telefon: uključivanje na ovom uređaju (dozvola + pretplata kod servisa za obaveštenja, pa se
- * pretplata pošalje serveru formom) i isključivanje. Bez podrške (npr. iPhone u Safariju) – objašnjenje. */
+ * pretplata pošalje serveru formom) i isključivanje. Bez podrške (npr. iPhone u Safariju) – objašnjenje.
+ * Na početnoj (data-push-tiho) ceo deo je sakriven i pojavi se samo kad obaveštenja mogu da se uključe, a nisu. */
 (function () {
     'use strict';
     var okvir = document.querySelector('[data-push]');
@@ -9,6 +10,11 @@
     var ukljuci = okvir.querySelector('[data-push-ukljuci]');
     var iskljuci = okvir.querySelector('[data-push-iskljuci]');
     var kljuc = okvir.getAttribute('data-vapid');
+    var tiho = okvir.hasAttribute('data-push-tiho');
+    var kartica = tiho ? okvir.closest('[data-push-kartica]') : null;
+    var ISKLJUCENO = 'fk-push-iskljuceno';       // na ovom telefonu ih je vlasnik sam isključio – ne nudi i ne vraćaj
+    function pamti(k, v) { try { if (v === null) { localStorage.removeItem(k); } else { localStorage.setItem(k, v); } } catch (e) { /* privatni režim */ } }
+    function zapamceno(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     var poznati = [];
     try { poznati = JSON.parse(document.getElementById('push-poznati').textContent); } catch (e) { poznati = []; }
 
@@ -35,6 +41,7 @@
     }
 
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+        if (tiho) { return; }
         poruka('Ovaj pregledač ne može da prima obaveštenja. Na iPhone-u: dodajte aplikaciju na početni ekran i otvorite je odatle. Na Androidu: Chrome.', true);
         return;
     }
@@ -46,7 +53,14 @@
     spreman.then(function (reg) {
         return reg.pushManager.getSubscription();
     }).then(function (sub) {
-        if (sub && poznati.indexOf(sub.endpoint) !== -1) {
+        if (tiho) {
+            // početna: ponudi samo ako može da se uključi, a vlasnik ih nije sam isključio
+            if (!(sub && poznati.indexOf(sub.endpoint) !== -1) && Notification.permission !== 'denied' && zapamceno(ISKLJUCENO) !== '1') {
+                poruka('Na ovom telefonu obaveštenja još nisu uključena – uključite ih da vam svako veče stigne šta je urađeno.');
+                ukljuci.hidden = false;
+                if (kartica) { kartica.hidden = false; }
+            }
+        } else if (sub && poznati.indexOf(sub.endpoint) !== -1) {
             poruka('✓ Obaveštenja su uključena na ovom telefonu.');
             iskljuci.hidden = false;
         } else if (Notification.permission === 'denied') {
@@ -55,7 +69,7 @@
             poruka('Na ovom telefonu obaveštenja još nisu uključena.');
             ukljuci.hidden = false;
         }
-    }).catch(function (g) { poruka(g.message, true); });
+    }).catch(function (g) { if (!tiho) { poruka(g.message, true); } });
 
     ukljuci.addEventListener('click', function () {
         ukljuci.disabled = true;
@@ -74,6 +88,7 @@
                 return stara || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: uBajtove(kljuc) });
             });
         }).then(function (sub) {
+            pamti(ISKLJUCENO, null);
             posalji('pretplata', sub);
         }).catch(function (g) {
             ukljuci.disabled = false;
@@ -81,8 +96,9 @@
         });
     });
 
-    iskljuci.addEventListener('click', function () {
+    if (iskljuci) { iskljuci.addEventListener('click', function () {
         iskljuci.disabled = true;
+        pamti(ISKLJUCENO, '1');
         spreman.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
             if (!sub) { throw new Error('Na ovom telefonu nema pretplate.'); }
             return sub.unsubscribe().then(function () { posalji('odjava', sub); });
@@ -90,5 +106,5 @@
             iskljuci.disabled = false;
             poruka(g.message, true);
         });
-    });
+    }); }
 })();

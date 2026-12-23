@@ -67,6 +67,7 @@ function danas_pal(float $p): string
 /** Kartica "Danas" na početnoj: po artiklu urađeno i otišlo (osvežava se sama – assets/js/danas.js, admin/danas.php). */
 function danas_kartica_html(array $z, int $sat_obavestenja): string
 {
+    $ima_telefona = db_val('SELECT 1 FROM push_pretplate LIMIT 1') !== null;
     ob_start(); ?>
     <details class="kartica danas-kartica" id="danas" open data-danas data-osvezi="<?= e(url('admin/danas.php')) ?>">
         <summary class="kartica-naslov">
@@ -102,7 +103,11 @@ function danas_kartica_html(array $z, int $sat_obavestenja): string
         <p class="grupa-dugmica razmak-gore">
             <a class="btn btn-mali" href="<?= e(url('admin/proizvodnja.php')) ?>"><?= ikona('radnici') ?> Ko je šta uradio</a>
             <a class="btn btn-mali" href="<?= e(url('admin/istorija.php?' . http_build_query(['od' => $z['dan'], 'do' => $z['dan']]))) ?>"><?= ikona('istorija') ?> Današnji unosi</a>
-            <a class="btn btn-mali" href="<?= e(url('admin/obavestenja.php')) ?>">🔔 Obaveštenje u <?= $sat_obavestenja ?>h</a>
+            <?php if ($ima_telefona): ?>
+                <a class="btn btn-mali" href="<?= e(url('admin/obavestenja.php')) ?>">🔔 Obaveštenje u <?= $sat_obavestenja ?>h</a>
+            <?php else: ?>
+                <a class="btn btn-mali btn-braon" href="<?= e(url('admin/obavestenja.php')) ?>">🔔 Uključi obaveštenje u <?= $sat_obavestenja ?>h</a>
+            <?php endif; ?>
         </p>
     </details>
     <?php
@@ -111,6 +116,7 @@ function danas_kartica_html(array $z, int $sat_obavestenja): string
 
 /**
  * Obaveštenje sa zbirom dana za telefon: naslov, tekst (najveći artikli, kratko) i adresa koja se otvara dodirom.
+ * Zbir jučerašnjeg dana (kad sinoć nije poslat) počinje sa "Juče"; dan bez ičega ima kratku poruku.
  * Vraća ['naslov', 'tekst', 'url', 'oznaka'].
  */
 function danas_obavestenje(array $z): array
@@ -121,10 +127,17 @@ function danas_obavestenje(array $z): array
         $delovi = array_map(static fn(array $a): string => sku_naziv($a['sku']) . ' ' . danas_kolicina($a[$polje], $a['sku']), array_slice($lista, 0, 4));
         return $delovi ? implode(', ', $delovi) . (count($lista) > 4 ? ' …' : '') : 'ništa';
     };
-    return [
-        'naslov' => 'Danas urađeno ' . danas_pal($z['uradjeno_pal']) . ' · otišlo ' . danas_pal($z['otislo_pal']),
+    $danas = $z['dan'] === date('Y-m-d');
+    $kad = $danas ? 'Danas' : ($z['dan'] === date('Y-m-d', (int)strtotime('-1 day')) ? 'Juče' : datum_srp($z['dan']));
+    $poruka = [
+        'naslov' => $kad . ' urađeno ' . danas_pal($z['uradjeno_pal']) . ' · otišlo ' . danas_pal($z['otislo_pal']),
         'tekst'  => "Urađeno: " . $najvise('uradjeno') . "\nOtišlo: " . $najvise('otislo'),
-        'url'    => 'admin/stanje.php#danas',
+        'url'    => $danas ? 'admin/stanje.php#danas' : 'admin/istorija.php?' . http_build_query(['od' => $z['dan'], 'do' => $z['dan']]),
         'oznaka' => 'dnevni-zbir-' . $z['dan'],
     ];
+    if (!$z['artikli']) {
+        $poruka['naslov'] = $kad . ' nije bilo ni proizvodnje ni utovara';
+        $poruka['tekst'] = 'Nije upisana proizvodnja i nije otišla nikakva roba.';
+    }
+    return $poruka;
 }

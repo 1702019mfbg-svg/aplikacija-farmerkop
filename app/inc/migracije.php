@@ -23,10 +23,11 @@
  * Verzija 11: mešalice – radnik upisuje koliko je mešalica malča ofarbao (po boji); samo za praćenje rada,
  *             stanje se ne menja (tabela mesalice).
  * Verzija 12: obaveštenja na telefon (dnevni zbir u 20h) – tabela push_pretplate (telefoni administratora).
+ * Verzija 13: administrator ostaje prijavljen na svom telefonu – tabela trajne_prijave (uređaji).
  */
 declare(strict_types=1);
 
-const SCHEMA_VERZIJA = 12;
+const SCHEMA_VERZIJA = 13;
 
 /** Artikal za Humovit u staroj ambalaži (verzija 10). */
 const HUMOVIT_STARA = 'Humovit S (stara ambalaža)';
@@ -461,6 +462,25 @@ const DDL_PUSH_PRETPLATE = 'CREATE TABLE IF NOT EXISTS push_pretplate (
     CONSTRAINT fk_push_korisnik FOREIGN KEY (korisnik_id) REFERENCES korisnici (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
 
+/**
+ * Uređaji na kojima administrator ostaje prijavljen (inc/auth.php): u kolačiću je selektor i tajni deo, u bazi
+ * samo heš tajnog dela (sha256) – ko vidi bazu, ne može da se prijavi.
+ */
+const DDL_TRAJNE_PRIJAVE = 'CREATE TABLE IF NOT EXISTS trajne_prijave (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    korisnik_id INT UNSIGNED NOT NULL,
+    selektor CHAR(24) NOT NULL,
+    hes CHAR(64) NOT NULL,
+    uredjaj VARCHAR(120) NULL DEFAULT NULL,
+    napravljen DATETIME NOT NULL,
+    poslednje DATETIME NOT NULL,
+    istice DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_trajne_selektor (selektor),
+    KEY idx_trajne_korisnik (korisnik_id),
+    CONSTRAINT fk_trajne_korisnik FOREIGN KEY (korisnik_id) REFERENCES korisnici (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+
 /** Mešalice malča (samo nova tabela; postojeći podaci se ne diraju). */
 function migracija_11(): void
 {
@@ -473,11 +493,17 @@ function migracija_12(): void
     db()->exec(DDL_PUSH_PRETPLATE);
 }
 
+/** Administrator ostaje prijavljen na svom telefonu (samo nova tabela). */
+function migracija_13(): void
+{
+    db()->exec(DDL_TRAJNE_PRIJAVE);
+}
+
 /** Spisak nadogradnji po verzijama. */
 function migracije(): array
 {
     return [2 => 'migracija_2', 3 => 'migracija_3', 4 => 'migracija_4', 5 => 'migracija_5', 6 => 'migracija_6', 7 => 'migracija_7', 8 => 'migracija_8', 9 => 'migracija_9',
-            10 => 'migracija_10', 11 => 'migracija_11', 12 => 'migracija_12'];
+            10 => 'migracija_10', 11 => 'migracija_11', 12 => 'migracija_12', 13 => 'migracija_13'];
 }
 
 /** Izvršava nadogradnje koje još nisu urađene. Bezbedno za istovremene zahteve (zaključavanje). */

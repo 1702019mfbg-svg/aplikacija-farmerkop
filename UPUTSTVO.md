@@ -150,7 +150,7 @@ Radnik se prijavljuje tako što **dodirne svoje ime** i ukuca **PIN**. Ne treba 
 
 **Kako se računa stanje:** proizvedeno − prodato (uključujući kućnu prodaju) ± korekcije iz popisa. Sve se čuva u komadima; palete i paketi su samo način unosa.
 
-**Početna (Stanje) – kartica „Danas“:** odmah ispod brojeva gore, za svaki artikal koliko je danas **urađeno** (proizvodnja) i koliko je **otišlo** (utovar sa spiskova + prodaja + kućna prodaja, minus vraćeno) – u paletama (npr. *Humovit · 50 l – urađeno 3 pal, otišlo 2 pal*), a dole ukupno u paletama i komadima. Osvežava se sama (kad ponovo otvorite aplikaciju i na svaka 2 minuta). Dugmad ispod: **Ko je šta uradio** (proizvodnja po radniku), **Današnji unosi** (Istorija) i **🔔 Obaveštenje u 20h**.
+**Početna (Stanje) – kartica „Danas“:** odmah ispod brojeva gore, za svaki artikal koliko je danas **urađeno** (proizvodnja) i koliko je **otišlo** (utovar sa spiskova + prodaja + kućna prodaja, minus vraćeno) – u paletama (npr. *Humovit · 50 l – urađeno 3 pal, otišlo 2 pal*), a dole ukupno u paletama i komadima. Osvežava se sama (kad ponovo otvorite aplikaciju i na svaka 2 minuta). Dugmad ispod: **Ko je šta uradio** (proizvodnja po radniku), **Današnji unosi** (Istorija) i **🔔 Obaveštenje u 20h** (dok nijedan telefon nije prijavljen: **🔔 Uključi obaveštenje u 20h**).
 
 ### Spisak za utovar
 Jedan spisak je **jedan kamion**. Roba se upisuje **po mestima istovara** – kao zaokruženi brojevi na papiru (npr. 8, 9, 5, 4, 2), a svako mesto ima svoju robu.
@@ -220,22 +220,23 @@ Ključ stoji samo na serveru (nikad se ne vidi u telefonu) – ne šaljite ga ni
 Meni **☰** → **Kupci po godini** (ili Istorija → **Kupci po godini**): za izabranu godinu, svaki kupac i koliko je robe uzeo – po artiklu, u komadima, litrima i kilogramima; kupci sa najviše robe su prvi. Računa se ručna prodaja + utovar sa spiskova (na kupca mesta) − povrat; otkazani utovari i obrisani unosi se ne računaju, a kućna prodaja i mesta bez kupca su pod „Bez kupca“. Dodir na kupca otvara spisak artikala; **Izvoz u Excel (CSV)** daje celu godinu u tabeli. Podaci se čuvaju zauvek (iz istorije unosa), pa se može izabrati i svaka ranija godina.
 
 ### Obaveštenje na telefon svako veče (dnevni zbir u 20h)
-Svako veče u 20h na vaš telefon stigne obaveštenje: *„Danas urađeno 18 pal · otišlo 12 pal“* i ispod najveći artikli (npr. *Urađeno: Humovit · 50 l 3 pal, …*). Dodir na obaveštenje otvara početnu sa karticom „Danas“. Ako tog dana nije bilo ni proizvodnje ni robe koja je otišla, ne stiže ništa.
+Svako veče u 20h na vaš telefon stigne obaveštenje: *„Danas urađeno 18 pal · otišlo 12 pal“* i ispod najveći artikli (npr. *Urađeno: Humovit · 50 l 3 pal, …*). Dodir na obaveštenje otvara početnu sa karticom „Danas“. Stiže **svaki dan** – i kad nije bilo ničega (*„Danas nije bilo ni proizvodnje ni utovara“*), pa uvek vidite da obaveštenja rade; to može da se isključi.
 
 **Uključivanje (jednom, na svom telefonu):**
-1. Otvorite aplikaciju na telefonu (najbolje dodatu na početni ekran) → meni **☰ → 🔔 Obaveštenja na telefon** (ili na kartici „Danas“ dugme **🔔 Obaveštenje u 20h**).
-2. Dodirnite **Uključi obaveštenja na ovom telefonu** i kad telefon pita – **Dozvoli**.
-3. Dodirnite **Pošalji probno obaveštenje** – za nekoliko sekundi stiže današnji zbir do sada. Ako ne stigne, proverite da obaveštenja za Chrome (ili za aplikaciju) nisu isključena u podešavanjima telefona.
+1. Prijavite se kao administrator sa uključenim **Ostani prijavljen na ovom telefonu** (vidi *Bezbednost*).
+2. Na početnoj se sama pojavi kartica **„Na ovom telefonu obaveštenja još nisu uključena“** – dodirnite **🔔 Uključi obaveštenja na ovom telefonu** i kad telefon pita – **Dozvoli**. (Isto dugme je i na stranici ☰ → **🔔 Obaveštenja na telefon**.)
+3. Za nekoliko sekundi stiže potvrda **„Farmerkop – obaveštenja rade ✓“**. Ako ne stigne, proverite da obaveštenja za Chrome (ili za aplikaciju) nisu isključena u podešavanjima telefona.
 
 **iPhone:** obaveštenja rade samo kad je aplikacija dodata na početni ekran (Safari → Podeli → Dodaj na početni ekran), otvorena odatle, na iOS 16.4 ili novijem.
 
-**Zakazano slanje u cPanel-u (jednom):** da bi obaveštenje stizalo samo u 20h, server mora jednom na sat da „pogleda“ da li je vreme. Na stranici *Obaveštenja na telefon* piše tačna komanda – samo je nalepite:
-1. cPanel → **Cron Jobs** (deo „Advanced“).
-2. **Common Settings → Once Per Hour (0 * * * *)**.
-3. **Command:** nalepite red sa stranice, oblika `wget -q -O /dev/null "https://app.farmerkop.rs/cron.php?kljuc=…"` (ključ je vaš, tajni; ako hosting ne dozvoljava wget, druga komanda sa stranice: `php …/cron.php`).
-4. **Add New Cron Job.** Posle sat vremena na stranici piše **„✓ Zakazano slanje radi“**.
+**Da li radi?** Na stranici ☰ → *Obaveštenja na telefon* kartica **Da li radi?** piše: koliko je telefona prijavljeno, kad je i sa kakvim ishodom bilo **poslednje slanje**, i kad zbir stiže. Tu je i **Pošalji probno obaveštenje**.
 
-Vreme se menja na istoj stranici (**Vreme dnevnog zbira**, od 12 do 23h). Telefon koji vam više ne treba uklonite sa spiska **Prijavljeni telefoni**.
+**Kad tačno stiže:**
+- Aplikacija pri uključivanju telefona sama zakaže slanje na hostingu – tada stiže **tačno u 20h**, i kad niko ne otvara aplikaciju (na stranici piše *„Stiže tačno u 20h“*).
+- Ako hosting to ne dozvoli, zbir stiže **čim bilo ko otvori aplikaciju posle 20h** (i radnik). Ako je do ponoći niko ne otvori, stiže **sutradan ujutru** kao *„Juče urađeno …“*. Ništa ne morate da podešavate.
+- Za tačno vreme i na takvom hostingu: dugme **Podesi da stiže tačno u 20h**, a ako ni ono ne uspe – **Ručno podešavanje tačnog vremena (cPanel)** na dnu stranice: cPanel → **Cron Jobs** → *Once Per Hour (0 * * * *)* → u **Command** nalepite red sa stranice (oblika `wget -q -O /dev/null "https://app.farmerkop.rs/cron.php?kljuc=…"`; ključ je vaš, tajni) → **Add New Cron Job**.
+
+Vreme se menja na istoj stranici (**Vreme dnevnog zbira**, od 12 do 23h; tu je i kvačica **Pošalji i kad tog dana nije bilo ničega**). Telefon koji vam više ne treba uklonite sa spiska **Prijavljeni telefoni**. Telefon na kom su obaveštenja dozvoljena sam se vraća na spisak ako ga server izgubi (novi ključ, obrisani podaci pregledača) – osim ako ste ga sami isključili ili uklonili.
 
 ### Proizvodnja po radniku (koliko je paleta čega napravio ko)
 Meni **☰** → **Proizvodnja po radniku (palete)** (ili **Radnici** → *Danas – palete po radniku*). Otvara se za **danas**; može i **Juče, Ova nedelja, Ovaj mesec, Prošli mesec** ili **Drugi period** (od–do).
@@ -289,6 +290,8 @@ Najviše 600 redova odjednom: ako izvoz ima mnogo drugih artikala, izvezite samo
 ### Bezbednost
 - Posle **5 pogrešnih PIN-ova / šifara** nalog se zaključava (10 minuta, svaki sledeći put duplo duže). Administrator ga može odmah otključati u kartici *Radnici*.
 - Radnik se automatski odjavljuje posle 60 minuta neaktivnosti, administrator posle 30.
+- **Ostani prijavljen na ovom telefonu** (kvačica pri prijavi administratora, uključena): na tom uređaju aplikacija više ne traži šifru – ni posle 30 minuta, ni posle gašenja telefona (pamti ga 180 dana od poslednjeg otvaranja). Skinite kvačicu na tuđem ili zajedničkom uređaju. Dugme **Odjava** (gore desno) briše pamćenje na tom uređaju.
+- Spisak takvih uređaja: *Podešavanja → Promena administratorske šifre → Uređaji na kojima ostajete prijavljeni*. Izgubljen telefon odmah **Odjavi** tu (sa drugog uređaja), ili promenite šifru – to odjavljuje sve ostale uređaje.
 - Šifre i PIN-ovi su u bazi sačuvani samo u šifrovanom obliku, nikad kao običan tekst.
 
 ---
@@ -329,6 +332,8 @@ Bazu **ne treba ručno menjati**: pri prvom otvaranju posle ažuriranja aplikaci
 **Novo – Utovar 1, 2, 3 … i brisanje spiskova:** spiskovi se zovu **Utovar 1, 2, 3 …** redom, bez rupa, i **najnoviji je gore**. Svaki spisak (bilo kog statusa) briše se kantom na listi; za utovaren birate da li se roba vraća na stanje. Na listi *Otkazano* je dugme **Obriši sve otkazane**. Baza se ne menja.
 
 **Novo – redovi za robu se dodaju sami:** u **Dodaj robu za Mesto N** i **Zbirna paleta** forma počinje sa 2 reda, a čim pišete u poslednji, ispod se sam pojavi novi prazan – dugme „Još jedan artikal“ više ne postoji. Baza se ne menja.
+
+**Novo – ostajete prijavljeni i obaveštenje stiže svaki dan (verzija baze 13):** pri prijavi administratora kvačica **Ostani prijavljen na ovom telefonu** – telefon vas pamti i ne traži šifru (uređaji se vide i odjavljuju u *Podešavanja → Promena administratorske šifre*). Posle ažuriranja se **jednom prijavite** (sa kvačicom), a na početnoj dodirnite **🔔 Uključi obaveštenja na ovom telefonu** ako se kartica pojavi – odmah stiže potvrda. Dnevni zbir više ne zavisi od podešavanja u cPanel-u: aplikacija sama zakazuje slanje, a ako hosting to ne dozvoli, šalje ga čim neko otvori aplikaciju posle 20h (najkasnije sutradan ujutru kao „Juče …“). Stiže i kad nije bilo ničega (može da se isključi), i kad telefon miruje sa ugašenim ekranom. Na stranici *Obaveštenja na telefon* kartica **Da li radi?** kaže tačno šta je u redu, a šta ne. Baza sama dobija novu tabelu za zapamćene uređaje.
 
 **Novo – Danas na početnoj i obaveštenje u 20h (verzija baze 12):** na Stanju je gore kartica **Danas** (po artiklu urađeno i otišlo, u paletama). Obaveštenje na telefon svako veče: uključite ga na telefonu (☰ → 🔔 Obaveštenja na telefon) i **jednom podesite Cron Job u cPanel-u** (vidi *Obaveštenje na telefon svako veče*). Baza sama dobija novu tabelu za prijavljene telefone.
 
@@ -375,10 +380,10 @@ Bazu **ne treba ručno menjati**: pri prvom otvaranju posle ažuriranja aplikaci
 | **„Nema veze sa bazom“** | Proverite `DB_NAME`, `DB_USER`, `DB_PASS` u `config.php` (pun naziv sa prefiksom, bez razmaka). Proverite da je korisnik dodat bazi sa **ALL PRIVILEGES** |
 | **„Došlo je do greške“ / belina / greška 500** | Proverite PHP verziju (Korak 3). Privremeno u `config.php` dodajte red `define('DEBUG', true);` – stranica će ispisati razlog; zatim ga vratite na `false`. Greške se vide i u cPanel → **Errors** |
 | **Na telefonu izgleda kao na računaru** (uska kolona na sredini, sve sitno, gore žuto uputstvo) | U pregledaču je uključen prikaz za računare. **Chrome:** ⋮ (gore desno) → skinite kvačicu sa **„Verzija za računare“** (Desktop site). Ako se vraća: ⋮ → Podešavanja → Podešavanja sajtova → **Verzija za računare** → isključite (i obrišite izuzetak za app.farmerkop.rs). **Samsung Internet:** ☰ → **Verzija za mobilne**. **iPhone (Safari):** aA → **Zatraži mobilnu verziju**; trajno: Podešavanja → Safari → Zatraži verziju za računare → isključeno. Ako je aplikacija dodata na početni ekran dok je to bilo uključeno: isključite, pa je otvorite ponovo |
-| **Ne stiže obaveštenje uveče** | Na stranici ☰ → *Obaveštenja na telefon*: piše li **„Zakazano slanje radi“**? Ako ne – podesite Cron Job (tačna komanda je tu). Pošaljite **probno obaveštenje**: ako ni ono ne stigne, u podešavanjima telefona dozvolite obaveštenja za Chrome / aplikaciju i isključite štednju baterije za njih. Greška kod telefona na spisku kaže šta servis odgovara |
+| **Ne stiže obaveštenje uveče** | Stranica ☰ → *Obaveštenja na telefon*, kartica **Da li radi?**: crveno polje kaže razlog. *„Nijedan telefon nije prijavljen“* → na svom telefonu dodirnite **Uključi obaveštenja na ovom telefonu**. *„Poslednje slanje … poslat na 0 od 1“* → greška uz telefon na spisku kaže šta servis odgovara; isključite pa uključite obaveštenja na telefonu. Pošaljite **probno obaveštenje**: ako ni ono ne stigne, u podešavanjima telefona dozvolite obaveštenja za Chrome / aplikaciju i isključite štednju baterije za njih. Ako stiže, ali kasno (tek kad neko otvori aplikaciju): dugme **Podesi da stiže tačno u 20h** |
 | **Ne nudi „Instaliraj aplikaciju“** | Mora da bude otvoren **https** (zeleni katanac, Korak 2) i Chrome. Osvežite stranicu, probajte opet kroz ⋮ meni |
 | **Stranice se otvaraju bez izgleda / 404** | Fajlovi nisu u pravom folderu, ili `.htaccess` nije stigao (uključite *Show Hidden Files* i ponovite Korak 5) |
-| **Stalno traži prijavu** | Radnik: istek posle 60 min neaktivnosti. Može da se produži u `config.php`: `define('SESIJA_RADNIK_MIN', 120);` |
+| **Stalno traži prijavu** | Administrator: pri prijavi ostavite uključeno **Ostani prijavljen na ovom telefonu** – telefon vas pamti 180 dana od poslednjeg otvaranja. Radnik: istek posle 60 min neaktivnosti. Može da se produži u `config.php`: `define('SESIJA_RADNIK_MIN', 120);` |
 | **„Sesija je istekla“ posle slanja** | Stranica je bila predugo otvorena; osvežite je i pokušajte ponovo |
 | **CSV u Excelu ima čudna slova** | Excel → *Podaci → Iz teksta/CSV* → kodiranje **UTF-8**, razdvajač **tačka-zarez** |
 | **Pogrešno vreme** | U `config.php` vremenska zona je `Europe/Belgrade`; promenite samo ako treba (`VREMENSKA_ZONA`) |
@@ -393,7 +398,8 @@ Odkomentarišite (obrišite `//` na početku) i promenite broj:
 | Podešavanje | Znači | Podrazumevano |
 |---|---|---|
 | `SESIJA_RADNIK_MIN` | Odjava radnika posle toliko minuta neaktivnosti | 60 |
-| `SESIJA_ADMIN_MIN` | isto za administratora | 30 |
+| `SESIJA_ADMIN_MIN` | isto za administratora (ne važi na uređaju sa „Ostani prijavljen“) | 30 |
+| `TRAJNA_PRIJAVA_DANA` | „Ostani prijavljen“: koliko dana od poslednjeg otvaranja uređaj pamti administratora | 180 |
 | `MAX_POKUSAJA` | Broj pogrešnih pokušaja pre zaključavanja | 5 |
 | `ZAKLJUCAVANJE_MIN` | Trajanje prvog zaključavanja (svako sledeće duplo duže) | 10 |
 | `BRISANJE_RADNIK_MIN` | Koliko minuta radnik može da obriše svoj poslednji unos | 10 |

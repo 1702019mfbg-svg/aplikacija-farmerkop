@@ -24,6 +24,9 @@ if (je_post()) {
         $rez = prijava_radnik($izabran, (string)($_POST['pin'] ?? ''));
     }
     if ($rez['ok']) {
+        if ($admin_forma && post_str('zapamti', 1) === '1') {
+            trajna_prijava_napravi((int)$rez['korisnik']['id']);
+        }
         preusmeri(pocetna_za($rez['korisnik']));
     }
     $greska = $rez['poruka'];
@@ -62,6 +65,10 @@ ui_start($admin_forma ? 'Prijava administratora' : 'Prijava', [
             <label for="sifra">Šifra</label>
             <input class="polje" id="sifra" name="sifra" type="password" autocomplete="current-password" required>
         </div>
+        <label class="izbor-red">
+            <input type="checkbox" name="zapamti" value="1"<?= !je_post() || post_str('zapamti', 1) === '1' ? ' checked' : '' ?>>
+            <span><strong>Ostani prijavljen na ovom telefonu</strong><br><span class="pomoc">Ne morate ponovo da kucate šifru. Skinite kvačicu ako uređaj nije vaš.</span></span>
+        </label>
         <button class="btn btn-primary btn-veliko btn-blok" type="submit">Prijavi se</button>
     </form>
     <p class="link-ispod"><a href="<?= e(url('login.php')) ?>">← Prijava radnika</a></p>

@@ -5,6 +5,9 @@
  * - Radnik: bira svoje ime i unosi PIN od 4 cifre.
  * - Administrator: korisničko ime i šifra.
  * - Šifre i PIN-ovi se čuvaju samo kao heš (password_hash), nikad kao tekst.
+ * - Administrator može da ostane prijavljen na svom telefonu ("Ostani prijavljen"): uređaj dobija kolačić sa
+ *   tajnim ključem (u bazi je samo njegov heš, tabela trajne_prijave), pa ga aplikacija prepoznaje i posle
+ *   isteka sesije. Odjava, promena šifre i "Odjavi uređaj" brišu ključ.
  */
 declare(strict_types=1);
 
@@ -29,15 +32,24 @@ function auth_user(): ?array
     sesija_start();
     $uid = $_SESSION['uid'] ?? null;
     if (!is_int($uid)) {
-        return $kes = null;
+        // nema sesije (istekla, telefon ugašen …): uređaj koji pamti administratora prijavljuje se sam
+        $u = trajna_prijava_korisnik();
+        if ($u !== null) {
+            prijavi_korisnika($u);
+        }
+        return $kes = $u;
     }
 
     $minuta = (($_SESSION['uloga'] ?? '') === 'admin') ? SESIJA_ADMIN_MIN : SESIJA_RADNIK_MIN;
     $dozvoljeno = (int)round($minuta * 60);
     if (time() - (int)($_SESSION['poslednje'] ?? 0) > $dozvoljeno) {
-        ocisti_sesiju();
-        flash_dodaj('info', 'Odjavljeni ste zbog neaktivnosti. Prijavite se ponovo.');
-        return $kes = null;
+        // na uređaju koji pamti administratora sesija se samo nastavlja (i forma otvorena satima i dalje važi)
+        $t = ($_SESSION['uloga'] ?? '') === 'admin' ? trajna_prijava_korisnik() : null;
+        if ($t === null || (int)$t['id'] !== $uid) {
+            ocisti_sesiju();
+            flash_dodaj('info', 'Odjavljeni ste zbog neaktivnosti. Prijavite se ponovo.');
+            return $kes = null;
+        }
     }
 
     $u = db_one('SELECT id, uloga, ime, korisnicko_ime, aktivan FROM korisnici WHERE id = ?', [$uid]);
@@ -60,6 +72,7 @@ function ocisti_sesiju(): void
 
 function odjavi(): void
 {
+    trajna_prijava_obrisi();
     sesija_start();
     $_SESSION = [];
     session_regenerate_id(true);
@@ -72,6 +85,103 @@ function odjavi(): void
         'httponly' => true,
         'samesite' => 'Lax',
     ]);
+}
+
+// ─── Ostani prijavljen (administrator, na svom telefonu) ───────────────────
+
+const TRAJNI_KOLACIC = 'FKTRAJNO';
+
+/** Najviše uređaja koje jedan administrator može da ima zapamćene (najstariji se odjavljuje). */
+const TRAJNIH_UREDJAJA = 10;
+
+/** Upisuje (ili, sa praznom vrednošću, briše) kolačić trajne prijave. */
+function trajni_kolacic(string $vrednost, int $istice): void
+{
+    if (!headers_sent()) {
+        setcookie(TRAJNI_KOLACIC, $vrednost, [
+            'expires'  => $istice,
+            'path'     => app_base() . '/',
+            'secure'   => je_https(),
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    }
+    if ($vrednost === '') {
+        unset($_COOKIE[TRAJNI_KOLACIC]);
+    } else {
+        $_COOKIE[TRAJNI_KOLACIC] = $vrednost;
+    }
+}
+
+/** Posle uspešne prijave sa "Ostani prijavljen": ovaj uređaj se pamti TRAJNA_PRIJAVA_DANA dana od poslednjeg otvaranja. */
+function trajna_prijava_napravi(int $korisnik_id): void
+{
+    trajna_prijava_obrisi();
+    $selektor = bin2hex(random_bytes(12));
+    $tajna = bin2hex(random_bytes(32));
+    $istice = time() + (int)TRAJNA_PRIJAVA_DANA * 86400;
+    db_run(
+        'INSERT INTO trajne_prijave (korisnik_id, selektor, hes, uredjaj, napravljen, poslednje, istice) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [$korisnik_id, $selektor, hash('sha256', $tajna), opis_uredjaja(), sada(), sada(), date('Y-m-d H:i:s', $istice)]
+    );
+    $visak = db_all('SELECT id FROM trajne_prijave WHERE korisnik_id = ? ORDER BY poslednje DESC, id DESC LIMIT 100 OFFSET ' . TRAJNIH_UREDJAJA, [$korisnik_id]);
+    foreach ($visak as $v) {
+        db_run('DELETE FROM trajne_prijave WHERE id = ?', [(int)$v['id']]);
+    }
+    db_run('DELETE FROM trajne_prijave WHERE istice < ?', [sada()]);
+    trajni_kolacic($selektor . '.' . $tajna, $istice);
+}
+
+/** Red trajne prijave ovog uređaja (iz kolačića) ili null. Neispravan ili istekao kolačić se briše. */
+function trajna_prijava_red(): ?array
+{
+    $k = $_COOKIE[TRAJNI_KOLACIC] ?? null;
+    if ($k === null || defined('INSTALL_RUN')) {
+        return null;
+    }
+    $r = null;
+    if (is_string($k) && preg_match('/^([0-9a-f]{24})\.([0-9a-f]{64})$/', $k, $m)) {
+        $r = db_one('SELECT * FROM trajne_prijave WHERE selektor = ?', [$m[1]]);
+        if ($r !== null && hash_equals((string)$r['hes'], hash('sha256', $m[2])) && strtotime((string)$r['istice']) >= time()) {
+            return $r;
+        }
+    }
+    if ($r !== null) {
+        db_run('DELETE FROM trajne_prijave WHERE id = ?', [(int)$r['id']]);
+    }
+    trajni_kolacic('', 1);
+    return null;
+}
+
+/** Administrator koga ovaj uređaj pamti (nalog mora biti uključen) ili null. Svako korišćenje produžava rok. */
+function trajna_prijava_korisnik(): ?array
+{
+    $r = trajna_prijava_red();
+    if ($r === null) {
+        return null;
+    }
+    $u = db_one("SELECT id, uloga, ime, korisnicko_ime, aktivan FROM korisnici WHERE id = ? AND uloga = 'admin' AND aktivan = 1", [(int)$r['korisnik_id']]);
+    if ($u === null) {
+        trajna_prijava_obrisi();
+        return null;
+    }
+    $istice = time() + (int)TRAJNA_PRIJAVA_DANA * 86400;
+    db_run('UPDATE trajne_prijave SET poslednje = ?, istice = ? WHERE id = ?', [sada(), date('Y-m-d H:i:s', $istice), (int)$r['id']]);
+    trajni_kolacic((string)$_COOKIE[TRAJNI_KOLACIC], $istice);
+    return $u;
+}
+
+/** Ovaj uređaj se više ne pamti (odjava). */
+function trajna_prijava_obrisi(): void
+{
+    $k = $_COOKIE[TRAJNI_KOLACIC] ?? null;
+    if ($k === null) {
+        return;
+    }
+    if (is_string($k) && !defined('INSTALL_RUN')) {
+        db_run('DELETE FROM trajne_prijave WHERE selektor = ?', [substr($k, 0, 24)]);
+    }
+    trajni_kolacic('', 1);
 }
 
 function pocetna_za(array $korisnik): string
